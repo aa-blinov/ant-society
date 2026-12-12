@@ -794,7 +794,8 @@
   </header>
 
   <main class="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 px-3 py-4 sm:px-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
-      <section class="order-1 rounded-ui border border-line bg-surface p-3.5 lg:col-start-1 lg:row-start-1" aria-label="Speed and playback">
+    <div class="contents lg:flex lg:col-start-1 lg:row-start-1 lg:flex-col lg:gap-4">
+      <section class="order-1 rounded-ui border border-line bg-surface p-3.5 lg:order-none" aria-label="Speed and playback">
         <h2 class="mb-2.5 text-xs font-semibold uppercase tracking-wider">Time</h2>
         <Button variant="primary" size="sm" full on:click={togglePlaying}>
           {#if playing}
@@ -823,7 +824,7 @@
         </p>
       </section>
 
-      <section class="order-4 rounded-ui border border-line bg-surface p-3.5 lg:col-start-1 lg:row-start-2" aria-label="Colony controls">
+      <section class="order-4 rounded-ui border border-line bg-surface p-3.5 lg:order-none" aria-label="Colony controls">
         <h2 class="mb-2.5 text-xs font-semibold uppercase tracking-wider">Colony</h2>
         <div class="space-y-2.5">
           <SelectField label="Population" variant="boxed" size="sm" options={antOptions} bind:value={antCount} on:change={onAntCountChange} />
@@ -848,7 +849,7 @@
         </p>
       </section>
 
-      <section class="order-3 rounded-ui border border-line bg-surface p-3.5 lg:col-start-1 lg:row-start-3" aria-label="Map tools">
+      <section class="order-3 rounded-ui border border-line bg-surface p-3.5 lg:order-none" aria-label="Map tools">
         <h2 class="mb-2.5 text-xs font-semibold uppercase tracking-wider">Tools for the map</h2>
         <div class="flex gap-1.5" role="group" aria-label="Map tool">
           <Button variant={tool === 'food' ? 'primary' : 'secondary'} size="sm" class="min-h-10 flex-1 px-2" aria-pressed={tool === 'food'} on:click={() => (tool = 'food')}>
@@ -868,8 +869,10 @@
           Draw with a finger or a mouse: sprinkle food and watch scouts find it, or wall a trail off with rocks and watch a detour become the new highway.
         </p>
       </section>
+    </div>
 
-      <section class="order-2 rounded-ui border border-line bg-surface p-3.5 lg:col-start-2 lg:row-start-1" aria-label="Simulation map">
+    <div class="contents lg:flex lg:col-start-2 lg:row-start-1 lg:flex-col lg:gap-4">
+      <section class="order-2 rounded-ui border border-line bg-surface p-3.5 lg:order-none" aria-label="Simulation map">
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wider">The valley</h2>
           <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint tabular-nums">
@@ -898,7 +901,7 @@
         </div>
       </section>
 
-      <section class="order-5 rounded-ui border border-line bg-surface p-3.5 lg:col-start-2 lg:row-start-2" aria-label="What to watch for">
+      <section class="order-5 rounded-ui border border-line bg-surface p-3.5 lg:order-none" aria-label="What to watch for">
         <h2 class="mb-2.5 text-xs font-semibold uppercase tracking-wider">What to watch for</h2>
         <ul class="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-ink-soft">
           <li>No ant has the map. Each one smells three points ahead, steps toward the stronger smell, and lays a little of its own. That is the whole intelligence: stigmergy, messages left in the environment.</li>
@@ -907,6 +910,7 @@
           <li>Try breaking a highway with the rock tool, or erasing a food pile, and wait a few seconds at 4x. The detour is never planned. It just wins.</li>
         </ul>
       </section>
+    </div>
   </main>
 
   <footer class="px-5 pb-4 text-center text-xs text-ink-faint">

@@ -73,7 +73,7 @@ Hierarchy, real values:
 
 ## Layout
 
-Two columns on wide screens: a 340px working column (Time, Colony, Tools) and the flexible map column (valley, watch-for panel), placed explicitly per breakpoint. Below the large breakpoint everything stacks in a deliberate order — Time first (pause and speeds), then the valley, then Tools, then Colony, then the explainer — so on a phone the simulation and its time controls are the first screen, matching the mobile screenshot. The canvas keeps a fixed 3:2 world aspect at any width and paints with pointer events and `touch-none`, so drawing never scrolls the page.
+Two columns on wide screens: a 340px working column (Time, Colony, Tools stacked directly under each other from the top) and the flexible map column (valley, watch-for panel). Below the large breakpoint the column wrappers dissolve with `display: contents` and everything stacks in a deliberate order — Time first (pause and speeds), then the valley, then Tools, then Colony, then the explainer — so on a phone the simulation and its time controls are the first screen, matching the mobile screenshot. The canvas keeps a fixed 3:2 world aspect at any width and paints with pointer events and `touch-none`, so drawing never scrolls the page.
 
 ## Elevation & Depth
 

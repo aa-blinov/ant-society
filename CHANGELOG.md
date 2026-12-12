@@ -8,6 +8,10 @@ All notable changes to Ant Society. Versions are ordered newest first.
 
 - Realistic valley rendering: baked seeded soil texture (patches, pebbles, cracks, dry grass, twigs), faceted rocks with contact shadows and scree, a nest mound with excavated pellets, denser food grain piles, and top-down segmented ants with animated tripod-gait legs, antennae and a crumb carried ahead of carriers. Simulation logic unchanged.
 
+### Fixed
+
+- Desktop layout: Colony and Tools panels stack directly under Time at the top of the left column again instead of landing below the tall valley row; the phone order (Time, valley, tools) is unchanged.
+
 ## 0.1.0 (2026-12-12)
 
 ### Added
