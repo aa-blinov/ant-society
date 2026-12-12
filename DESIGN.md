@@ -41,16 +41,16 @@ Key characteristics:
 - Built from kit components: Button, Badge, SelectField and Toaster.
 - Bordered `bg-surface` panels on the `bg-canvas` ground; the valley sits in its own bordered canvas well.
 - Trail color is a fixed vocabulary: amber means food, blue means home, repeated in the legend under the map.
-- Flat chrome: no shadows. Depth comes from panel contrast plus the smoothed heat-map overlay on the valley floor.
+- Flat chrome: no shadows. Depth comes from panel contrast plus the textured valley floor with its smoothed heat-map overlay.
 
 ## Colors
 
 The kit's gruvbox tokens carry the chrome values (frontmatter shows the dark set; light mode swaps to the warm paper ramp). The valley palette is canvas-drawn and switches with the mode:
 
-- **Valley floor** (`#2e2a23` dark, `#ead9ac` light): the soil the colony walks on.
+- **Valley floor** (gradient `#5b4630` to `#382a1d` dark, `#ecd9ab` to `#d9bc84` light): seeded soil texture with patches, pebbles, cracks, dry grass and twigs, baked once per seed into an offscreen terrain canvas.
 - **Food trail** (amber, from the pheromone heat map): routes home-to-food, reinforced by carriers.
 - **Home trail** (slate blue): the faint way back laid by searching ants.
-- **Ants**: pale when searching, amber when carrying, with a grain-colored crumb speck ahead of carriers.
+- **Ants**: top-down segmented bodies (abdomen, thorax, head, six animated legs, antennae) in warm browns with a cast shadow; carriers hold a grain-colored crumb ahead of the head, which is the carrying signal.
 - **Rocks** (tan blocks), **nest** (mound with a dark mouth), **food piles** (amber grain clusters whose density thins as the pile empties).
 
 ### Named rules
@@ -77,7 +77,7 @@ Two columns on wide screens: a 340px working column (Time, Colony, Tools) and th
 
 ## Elevation & Depth
 
-Flat, per the kit. No shadows anywhere. Separation is border plus surface contrast; the valley's depth is drawn, not shadowed: heat-map overlay under rocks, nest and ants, ants on top. The play/pause button is the only filled primary in the Time panel; speed buttons are filled only for the active speed.
+Flat, per the kit. No shadows in the chrome. Separation there is border plus surface contrast. Inside the valley, depth is drawn rather than shadowed by CSS: baked soil texture, contact shadows under rocks, nest and food, heat-map overlay, then ants on top. The play/pause button is the only filled primary in the Time panel; speed buttons are filled only for the active speed.
 
 ## Shapes
 
@@ -111,7 +111,7 @@ Colony settings are boxed kit selects (population, fade) plus full-width toggle 
 
 ### Don't:
 
-- **Don't** recolor ants or trails decoratively; searching pale and carrying amber is state, not styling.
-- **Don't** add shadows, gradients or camera effects to the valley; the heat map is the only atmosphere.
+- **Don't** recolor ants or trails decoratively; brown segmented bodies are the ants, and the crumb ahead of the head is the carrying signal, not styling.
+- **Don't** add CSS shadows, gradients or camera effects to the page chrome; inside the valley, texture, contact shadows and the heat map are drawn on canvas, which is where atmosphere belongs.
 - **Don't** shrink touch targets on the speed row or tools below finger size to save vertical space.
 - **Don't** hide the pheromone overlay behind a default-off switch; trails are the product, ants alone are noise.

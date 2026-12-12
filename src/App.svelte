@@ -110,24 +110,54 @@
 
   const palettes = {
     dark: {
-      ground: '#2e2a23',
-      rock: '#6f5b45',
-      nest: '#a07c50',
-      nestHole: '#453322',
-      antSearch: '#ead9ae',
-      antReturn: '#f5b93f',
-      foodBase: 'rgba(232, 166, 60, 0.55)',
-      grain: '#e8a63c',
+      groundTop: '#5b4630',
+      groundBottom: '#382a1d',
+      soilPatches: ['#6f5940', '#2e2115', '#826c4e', '#4a3826'],
+      speckleDark: 'rgba(20, 12, 6, 0.5)',
+      speckleLight: 'rgba(214, 182, 140, 0.5)',
+      grass: ['#7d8a4a', '#9aa055', '#5d6b38', '#b3a06a'],
+      rockBase: '#7d6b55',
+      rockDark: '#4f3f2d',
+      rockLight: '#9c8a70',
+      rockShadow: 'rgba(15, 8, 3, 0.38)',
+      nestLight: '#a8875e',
+      nestBase: '#8a6b47',
+      nestDark: '#6b4f33',
+      nestHole: '#1d1005',
+      pellet: '#a98a5f',
+      antBody: '#75481f',
+      antDark: '#2e1c0e',
+      antLight: '#b07f47',
+      antShadow: 'rgba(12, 6, 2, 0.35)',
+      grain: '#c98f3f',
+      grainLight: '#e3b96a',
+      grainDark: '#8a5f24',
+      foodBase: 'rgba(160, 105, 30, 0.35)',
     },
     light: {
-      ground: '#ead9ac',
-      rock: '#9c8461',
-      nest: '#8a6b45',
-      nestHole: '#5c4630',
-      antSearch: '#43331d',
-      antReturn: '#c9821e',
-      foodBase: 'rgba(185, 125, 22, 0.5)',
-      grain: '#b97d16',
+      groundTop: '#ecd9ab',
+      groundBottom: '#d9bc84',
+      soilPatches: ['#dfc48f', '#f4e7bd', '#c9a86d', '#e8d5a2'],
+      speckleDark: 'rgba(110, 82, 45, 0.45)',
+      speckleLight: 'rgba(255, 246, 214, 0.55)',
+      grass: ['#8a9455', '#a8ad68', '#6f7d40', '#c0ab74'],
+      rockBase: '#97805f',
+      rockDark: '#746049',
+      rockLight: '#c4b198',
+      rockShadow: 'rgba(80, 58, 30, 0.3)',
+      nestLight: '#c7a878',
+      nestBase: '#a98a5f',
+      nestDark: '#82684a',
+      nestHole: '#3a2812',
+      pellet: '#b89b6f',
+      antBody: '#7d5127',
+      antDark: '#3a2410',
+      antLight: '#a97848',
+      antShadow: 'rgba(80, 55, 25, 0.3)',
+      grain: '#bd8432',
+      grainLight: '#e2bc72',
+      grainDark: '#85601f',
+      foodBase: 'rgba(170, 120, 40, 0.3)',
     },
   };
 
@@ -139,6 +169,447 @@
     const ctx = offscreen.getContext('2d');
     if (ctx) offscreenCtx = ctx;
     return offscreenCtx;
+  }
+
+  // Soil texture is drawn once per seed/theme into an offscreen canvas at
+  // 4x world resolution and blitted every frame, so the valley keeps its
+  // grit and grass without paying for it per frame.
+  let terrainCanvas = null;
+  let terrainKey = '';
+  const FULL_TURN = Math.PI * 2;
+
+  function seedFrom(...values) {
+    let h = 2166136261;
+    for (const v of values) {
+      h ^= Math.floor(Math.abs(v) * 1000) + 1;
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function buildTerrain(pal) {
+    const tw = 480;
+    const th = 320;
+    const c = document.createElement('canvas');
+    c.width = tw;
+    c.height = th;
+    const g = c.getContext('2d');
+    if (!g) return c;
+    const rng = mulberry32((world.seed ^ 0x9e3779b9) >>> 0);
+
+    const grad = g.createLinearGradient(0, 0, tw * 0.25, th);
+    grad.addColorStop(0, pal.groundTop);
+    grad.addColorStop(1, pal.groundBottom);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, tw, th);
+
+    // Broad soil patches and dry stains, the low-frequency variation.
+    for (let i = 0; i < 240; i += 1) {
+      g.globalAlpha = 0.04 + rng() * 0.07;
+      g.fillStyle = pal.soilPatches[Math.floor(rng() * pal.soilPatches.length)];
+      g.beginPath();
+      g.ellipse(rng() * tw, rng() * th, 8 + rng() * 46, 5 + rng() * 22, rng() * Math.PI, 0, FULL_TURN);
+      g.fill();
+    }
+    for (let i = 0; i < 30; i += 1) {
+      g.globalAlpha = 0.04 + rng() * 0.05;
+      g.fillStyle = pal.grass[Math.floor(rng() * pal.grass.length)];
+      g.beginPath();
+      g.ellipse(rng() * tw, rng() * th, 14 + rng() * 30, 8 + rng() * 16, rng() * Math.PI, 0, FULL_TURN);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // Cracks wandering off in short polylines.
+    g.lineCap = 'round';
+    for (let i = 0; i < 16; i += 1) {
+      let x = rng() * tw;
+      let y = rng() * th;
+      let a = rng() * FULL_TURN;
+      g.strokeStyle = 'rgba(25, 16, 8, 0.2)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x, y);
+      const segs = 4 + Math.floor(rng() * 5);
+      for (let s = 0; s < segs; s += 1) {
+        a += (rng() - 0.5) * 1.1;
+        x += Math.cos(a) * (6 + rng() * 12);
+        y += Math.sin(a) * (6 + rng() * 12);
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+
+    // Pebbles with a tiny cast shadow and a lit top.
+    for (let i = 0; i < 110; i += 1) {
+      const x = rng() * tw;
+      const y = rng() * th;
+      const r = 1.2 + rng() * 2.6;
+      g.fillStyle = 'rgba(20, 12, 5, 0.2)';
+      g.beginPath();
+      g.ellipse(x + r * 0.4, y + r * 0.7, r, r * 0.7, 0, 0, FULL_TURN);
+      g.fill();
+      g.globalAlpha = 0.55 + rng() * 0.35;
+      g.fillStyle = pal.rockBase;
+      g.beginPath();
+      g.ellipse(x, y, r, r * 0.75, rng() * Math.PI, 0, FULL_TURN);
+      g.fill();
+      g.globalAlpha = 1;
+      g.fillStyle = pal.speckleLight;
+      g.beginPath();
+      g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, FULL_TURN);
+      g.fill();
+    }
+
+    // Fine grit.
+    for (let i = 0; i < 2400; i += 1) {
+      g.fillStyle = rng() < 0.55 ? pal.speckleDark : pal.speckleLight;
+      g.globalAlpha = 0.25 + rng() * 0.5;
+      g.beginPath();
+      g.arc(rng() * tw, rng() * th, 0.5 + rng() * 1.1, 0, FULL_TURN);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // Dry grass tufts: a few leaning blades per cluster, kept sparse so
+    // the soil stays soil instead of turning into green sprinkles.
+    for (let i = 0; i < 70; i += 1) {
+      const x = rng() * tw;
+      const y = rng() * th;
+      const blades = 2 + Math.floor(rng() * 3);
+      for (let b = 0; b < blades; b += 1) {
+        const len = 5 + rng() * 6;
+        const lean = (rng() - 0.5) * 7;
+        const sway = (rng() - 0.5) * 3;
+        g.strokeStyle = pal.grass[Math.floor(rng() * pal.grass.length)];
+        g.globalAlpha = 0.3 + rng() * 0.35;
+        g.lineWidth = 1 + rng() * 0.7;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + lean * 0.4, y - len * 0.6, x + lean + sway, y - len);
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+
+    // Fallen twigs.
+    for (let i = 0; i < 14; i += 1) {
+      const x = rng() * tw;
+      const y = rng() * th;
+      const a = rng() * FULL_TURN;
+      const len = 10 + rng() * 18;
+      g.strokeStyle = 'rgba(58, 40, 24, 0.55)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      g.stroke();
+      const mx = x + Math.cos(a) * len * 0.5;
+      const my = y + Math.sin(a) * len * 0.5;
+      g.beginPath();
+      g.moveTo(mx, my);
+      g.lineTo(mx + Math.cos(a + 0.9) * len * 0.35, my + Math.sin(a + 0.9) * len * 0.35);
+      g.stroke();
+    }
+
+    const vg = g.createRadialGradient(tw / 2, th / 2, th * 0.35, tw / 2, th / 2, th * 0.95);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, mode === 'light' ? 'rgba(96, 70, 36, 0.2)' : 'rgba(12, 7, 3, 0.3)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, tw, th);
+    return c;
+  }
+
+  function ensureTerrain(pal) {
+    const key = `${mode}:${world.seed}`;
+    if (!terrainCanvas || terrainKey !== key) {
+      terrainCanvas = buildTerrain(pal);
+      terrainKey = key;
+    }
+    return terrainCanvas;
+  }
+
+  function drawRock(g, rock, index, px, py, sx, sy, pal) {
+    const x = px(rock.x);
+    const y = py(rock.y);
+    const w = rock.w * sx;
+    const h = rock.h * sy;
+    const rng = mulberry32(seedFrom(rock.x, rock.y, rock.w, rock.h, index * 77));
+
+    // Irregular slab outline: points walk the rect perimeter with a
+    // jittered inset, so the rock reads as stone instead of a UI card.
+    const pts = [];
+    for (let i = 0; i <= 3; i += 1) pts.push([x + (w * i) / 3, y + rng() * h * 0.1]);
+    for (let i = 1; i <= 2; i += 1) pts.push([x + w - rng() * w * 0.08, y + (h * i) / 3]);
+    for (let i = 3; i >= 0; i -= 1) pts.push([x + (w * i) / 3, y + h - rng() * h * 0.1]);
+    for (let i = 2; i >= 1; i -= 1) pts.push([x + rng() * w * 0.08, y + (h * i) / 3]);
+    const rockPath = (dx, dy) => {
+      g.beginPath();
+      pts.forEach(([pxx, pyy], idx) => (idx ? g.lineTo(pxx + dx, pyy + dy) : g.moveTo(pxx + dx, pyy + dy)));
+      g.closePath();
+    };
+
+    g.save();
+    g.translate(Math.max(2, sx * 0.35), Math.max(2, sy * 0.45));
+    rockPath(0, 0);
+    g.fillStyle = pal.rockShadow;
+    g.fill();
+    g.restore();
+
+    const bodyGrad = g.createLinearGradient(0, y, 0, y + h);
+    bodyGrad.addColorStop(0, pal.rockBase);
+    bodyGrad.addColorStop(0.45, pal.rockBase);
+    bodyGrad.addColorStop(1, pal.rockDark);
+    rockPath(0, 0);
+    g.fillStyle = bodyGrad;
+    g.fill();
+
+    g.save();
+    rockPath(0, 0);
+    g.clip();
+    for (let i = 0; i < 3; i += 1) {
+      g.fillStyle = i % 2 ? pal.rockDark : pal.rockLight;
+      g.globalAlpha = 0.1 + rng() * 0.16;
+      g.beginPath();
+      g.moveTo(x + rng() * w, y + rng() * h);
+      for (let k = 0; k < 4; k += 1) g.lineTo(x + rng() * w, y + rng() * h);
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    const shade = g.createLinearGradient(0, y, 0, y + h);
+    shade.addColorStop(0, 'rgba(20, 12, 5, 0)');
+    shade.addColorStop(1, 'rgba(20, 12, 5, 0.28)');
+    g.fillStyle = shade;
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(30, 20, 10, 0.35)';
+    g.lineWidth = Math.max(1, sx * 0.12);
+    for (let i = 0; i < 2; i += 1) {
+      let cx = x + rng() * w;
+      let cy = y + rng() * h;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      for (let s = 0; s < 3; s += 1) {
+        cx += (rng() - 0.5) * w * 0.5;
+        cy += (rng() - 0.5) * h * 0.5;
+        g.lineTo(cx, cy);
+      }
+      g.stroke();
+    }
+    for (let i = 0; i < 26; i += 1) {
+      g.fillStyle = rng() < 0.5 ? pal.speckleDark : pal.speckleLight;
+      g.globalAlpha = 0.3 + rng() * 0.45;
+      g.beginPath();
+      g.arc(x + rng() * w, y + rng() * h, 0.6 + rng() * 1.4, 0, FULL_TURN);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.restore();
+
+    rockPath(0, 0);
+    g.strokeStyle = pal.rockDark;
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1;
+    g.stroke();
+    g.globalAlpha = 1;
+
+    // Scree: a few small stones spilled at the base.
+    for (let i = 0; i < 6; i += 1) {
+      const sxp = x + rng() * w;
+      const syp = y + h + 1 + rng() * Math.max(2, sy * 0.5);
+      const sr = Math.max(1, sx * (0.14 + rng() * 0.16));
+      g.fillStyle = rng() < 0.5 ? pal.rockDark : pal.rockBase;
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      g.ellipse(sxp, syp, sr, sr * 0.7, rng() * Math.PI, 0, FULL_TURN);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawNest(g, px, py, sx, pal) {
+    const cx = px(world.nest.x);
+    const cy = py(world.nest.y);
+    const R = Math.max(6, world.nest.radius * sx * 1.5);
+    const rng = mulberry32(seedFrom(world.nest.x, world.nest.y, 999));
+
+    g.fillStyle = 'rgba(12, 6, 2, 0.28)';
+    g.beginPath();
+    g.ellipse(cx + R * 0.08, cy + R * 0.16, R * 1.05, R * 0.78, 0, 0, FULL_TURN);
+    g.fill();
+
+    const grad = g.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.1, cx, cy, R);
+    grad.addColorStop(0, pal.nestLight);
+    grad.addColorStop(0.55, pal.nestBase);
+    grad.addColorStop(1, pal.nestDark);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.ellipse(cx, cy, R, R * 0.82, 0, 0, FULL_TURN);
+    g.fill();
+
+    // Excavated pellets scattered on and around the mound.
+    for (let i = 0; i < 34; i += 1) {
+      const a = rng() * FULL_TURN;
+      const dist = R * (0.55 + rng() * 0.75);
+      const pr = Math.max(1, sx * (0.16 + rng() * 0.2));
+      g.fillStyle = rng() < 0.5 ? pal.nestDark : pal.pellet;
+      g.globalAlpha = 0.75;
+      g.beginPath();
+      g.ellipse(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist * 0.82, pr, pr * 0.75, a, 0, FULL_TURN);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    const hr = R * 0.4;
+    const holeGrad = g.createRadialGradient(cx - hr * 0.2, cy - hr * 0.25, 1, cx, cy, hr);
+    holeGrad.addColorStop(0, pal.nestHole);
+    holeGrad.addColorStop(1, 'rgba(10, 5, 2, 0.97)');
+    g.fillStyle = holeGrad;
+    g.beginPath();
+    g.ellipse(cx, cy, hr, hr * 0.82, 0, 0, FULL_TURN);
+    g.fill();
+
+    g.strokeStyle = pal.nestLight;
+    g.globalAlpha = 0.55;
+    g.lineWidth = Math.max(1, sx * 0.14);
+    g.beginPath();
+    g.ellipse(cx, cy, hr, hr * 0.82, 0, Math.PI * 0.15, Math.PI * 0.85);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  function drawFoodSource(g, source, index, px, py, sx, pal) {
+    const cx = px(source.x);
+    const cy = py(source.y);
+    const R = Math.max(3, source.radius * sx * 1.35);
+
+    g.fillStyle = 'rgba(12, 6, 2, 0.25)';
+    g.beginPath();
+    g.ellipse(cx + R * 0.1, cy + R * 0.18, R, R * 0.7, 0, 0, FULL_TURN);
+    g.fill();
+
+    const grad = g.createRadialGradient(cx, cy, 1, cx, cy, R);
+    grad.addColorStop(0, pal.foodBase);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, R, 0, FULL_TURN);
+    g.fill();
+
+    // A darker crumb mound under the grains so the pile reads as a heap.
+    g.fillStyle = pal.grainDark;
+    g.globalAlpha = 0.5;
+    g.beginPath();
+    g.ellipse(cx, cy, R * 0.78, R * 0.55, 0, 0, FULL_TURN);
+    g.fill();
+    g.globalAlpha = 1;
+
+    const rng = mulberry32(seedFrom(source.x * 10, source.y * 10, index * 131));
+    const grains = Math.min(44, Math.max(4, Math.ceil(source.amount / 2.5)));
+    const grain = (spread, sizeScale, alpha) => {
+      const dist = source.radius * spread * ((rng() + rng()) / 2);
+      const a = rng() * FULL_TURN;
+      const gx = px(source.x + Math.cos(a) * dist);
+      const gy = py(source.y + Math.sin(a) * dist);
+      const len = Math.max(1.3, sx * (0.34 + rng() * 0.26) * sizeScale);
+      g.save();
+      g.translate(gx, gy);
+      g.rotate(rng() * Math.PI);
+      g.globalAlpha = alpha;
+      g.fillStyle = rng() < 0.33 ? pal.grainLight : rng() < 0.5 ? pal.grain : pal.grainDark;
+      g.beginPath();
+      g.ellipse(0, 0, len, len * 0.55, 0, 0, FULL_TURN);
+      g.fill();
+      g.restore();
+      g.globalAlpha = 1;
+    };
+    for (let i = 0; i < grains; i += 1) grain(1.25, 1, 0.95);
+    for (let i = 0; i < 6; i += 1) grain(1.9, 0.7, 0.8);
+  }
+
+  function drawAnt(g, ant, index, px, py, sx, pal) {
+    const cx = px(ant.x);
+    const cy = py(ant.y);
+    const len = Math.max(4.6, Math.min(12, sx * 1.32));
+
+    g.fillStyle = pal.antShadow;
+    g.beginPath();
+    g.ellipse(cx + len * 0.07, cy + len * 0.16, len * 0.46, len * 0.2, ant.angle, 0, FULL_TURN);
+    g.fill();
+
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(ant.angle);
+    const detailed = len >= 6.2;
+
+    if (detailed) {
+      // Tripod gait: alternate leg clusters swing against each other.
+      g.strokeStyle = pal.antDark;
+      g.globalAlpha = 0.8;
+      g.lineWidth = Math.max(0.7, len * 0.07);
+      g.lineCap = 'round';
+      const phase = world.steps * 0.9 + index * 1.71;
+      for (let i = 0; i < 3; i += 1) {
+        const rootX = len * (-0.02 + i * 0.14);
+        for (const side of [-1, 1]) {
+          const tripod = (i + (side > 0 ? 1 : 0)) % 2 === 0 ? 1 : -1;
+          const swing = Math.sin(phase) * len * 0.09 * tripod;
+          g.beginPath();
+          g.moveTo(rootX, side * len * 0.1);
+          g.lineTo(rootX - len * 0.06 + swing * 0.4, side * len * 0.3);
+          g.lineTo(rootX - len * 0.26 + swing, side * len * 0.52);
+          g.stroke();
+        }
+      }
+      g.lineWidth = Math.max(0.6, len * 0.06);
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(len * 0.38, side * len * 0.07);
+        g.lineTo(len * 0.52, side * len * 0.2);
+        g.lineTo(len * 0.66, side * len * 0.3);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+
+    const seg = (dx, rx, ry, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(dx, 0, rx, ry, 0, 0, FULL_TURN);
+      g.fill();
+    };
+    seg(-len * 0.12, len * 0.1, len * 0.09, pal.antDark);
+    seg(-len * 0.3, len * 0.34, len * 0.235, pal.antBody);
+    seg(len * 0.07, len * 0.2, len * 0.155, pal.antBody);
+    seg(len * 0.33, len * 0.2, len * 0.175, pal.antDark);
+
+    if (detailed) {
+      g.fillStyle = pal.antLight;
+      g.globalAlpha = 0.5;
+      g.beginPath();
+      g.ellipse(-len * 0.36, -len * 0.09, len * 0.16, len * 0.07, 0, 0, FULL_TURN);
+      g.fill();
+      g.beginPath();
+      g.ellipse(len * 0.3, -len * 0.07, len * 0.08, len * 0.05, 0, 0, FULL_TURN);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+
+    if (ant.carrying) {
+      g.save();
+      g.translate(len * 0.58, 0);
+      g.rotate(-0.45);
+      g.fillStyle = pal.grain;
+      g.beginPath();
+      g.ellipse(0, 0, len * 0.2, len * 0.14, 0, 0, FULL_TURN);
+      g.fill();
+      g.fillStyle = pal.grainLight;
+      g.beginPath();
+      g.ellipse(-len * 0.05, -len * 0.05, len * 0.1, len * 0.06, 0, 0, FULL_TURN);
+      g.fill();
+      g.restore();
+    }
+    g.restore();
   }
 
   function drawPheromones(ctx, cssW, cssH) {
@@ -159,7 +630,7 @@
     }
     off.putImageData(image, 0, 0);
     ctx.save();
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.88;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(offscreen, 0, 0, cssW, cssH);
     ctx.restore();
@@ -178,61 +649,24 @@
     const px = (x) => x * sx;
     const py = (y) => y * sy;
 
-    ctx.fillStyle = pal.ground;
-    ctx.fillRect(0, 0, cssW, cssH);
+    const terrain = ensureTerrain(pal);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(terrain, 0, 0, cssW, cssH);
 
     if (showPheromones) drawPheromones(ctx, cssW, cssH);
 
-    // Rocks
-    ctx.fillStyle = pal.rock;
-    for (const rock of world.obstacles) {
-      ctx.fillRect(px(rock.x), py(rock.y), rock.w * sx, rock.h * sy);
-    }
+    // Rocks: faceted slabs with cast shadows, clipped speckles and cracks.
+    world.obstacles.forEach((rock, i) => drawRock(ctx, rock, i, px, py, sx, sy, pal));
 
-    // Food piles: a soft base plus individual grains, denser when rich.
-    for (let s = 0; s < world.foodSources.length; s += 1) {
-      const source = world.foodSources[s];
-      if (source.amount <= 0) continue;
-      ctx.fillStyle = pal.foodBase;
-      ctx.beginPath();
-      ctx.arc(px(source.x), py(source.y), Math.max(3, source.radius * sx * 1.5), 0, Math.PI * 2);
-      ctx.fill();
-      const rng = mulberry32(Math.floor(source.x * 131 + source.y * 17 + s * 997));
-      const grains = Math.min(26, Math.ceil(source.amount / 4));
-      ctx.fillStyle = pal.grain;
-      for (let g = 0; g < grains; g += 1) {
-        const gx = px(source.x + (rng() - 0.5) * source.radius * 2.4);
-        const gy = py(source.y + (rng() - 0.5) * source.radius * 2.4);
-        ctx.beginPath();
-        ctx.arc(gx, gy, Math.max(1.2, sx * 0.42), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // Food piles: contact shadow, soft base, individual rotated grains.
+    world.foodSources.forEach((source, s) => {
+      if (source.amount > 0) drawFoodSource(ctx, source, s, px, py, sx, pal);
+    });
 
-    // Nest mound with its mouth.
-    ctx.fillStyle = pal.nest;
-    ctx.beginPath();
-    ctx.arc(px(world.nest.x), py(world.nest.y), world.nest.radius * sx * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = pal.nestHole;
-    ctx.beginPath();
-    ctx.arc(px(world.nest.x), py(world.nest.y), world.nest.radius * sx * 0.55, 0, Math.PI * 2);
-    ctx.fill();
+    drawNest(ctx, px, py, sx, pal);
 
-    // Ants: pale when searching, amber with a crumb when carrying.
-    const antR = Math.max(1.3, sx * 0.34);
-    for (const ant of world.ants) {
-      ctx.fillStyle = ant.state === 'returning' ? pal.antReturn : pal.antSearch;
-      ctx.beginPath();
-      ctx.arc(px(ant.x), py(ant.y), antR, 0, Math.PI * 2);
-      ctx.fill();
-      if (ant.carrying) {
-        ctx.fillStyle = pal.grain;
-        ctx.beginPath();
-        ctx.arc(px(ant.x + Math.cos(ant.angle) * 0.9), py(ant.y + Math.sin(ant.angle) * 0.9), Math.max(1, sx * 0.3), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // Ants: segmented bodies with legs and antennae, crumb when carrying.
+    world.ants.forEach((ant, i) => drawAnt(ctx, ant, i, px, py, sx, pal));
   }
 
   function resizeCanvas() {
@@ -459,6 +893,7 @@
         <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-ink-faint">
           <Badge tone="accent">amber = food trail</Badge>
           <Badge tone="info">blue = home trail</Badge>
+          <Badge tone="warning">crumb = carrying</Badge>
           <span class="tabular-nums">food left in the valley: {stats.foodLeft} · trips delivered: {stats.delivered}</span>
         </div>
       </section>

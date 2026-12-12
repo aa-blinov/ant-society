@@ -21,7 +21,7 @@ On this machine the sibling `golden-repo` directory is empty and the standard li
 | Path | What it is |
 | --- | --- |
 | `src/lib/ants.js` | Pure colony model: seeded world, two pheromone grids, sensor steering, deposit and evaporation, pickup/delivery bookkeeping, map-editing verbs. No DOM. |
-| `src/App.svelte` | The browser shell on `@monos/ui`: canvas renderer (heat-map overlay, ants, rocks, nest, food), RAF time loop with speed accumulator, pointer tools, panels, settings persistence. |
+| `src/App.svelte` | The browser shell on `@monos/ui`: canvas renderer (baked soil terrain, heat-map overlay, segmented ants, faceted rocks, nest, food), RAF time loop with speed accumulator, pointer tools, panels, settings persistence. |
 | `src/app.css` | Kit styles import plus Tailwind directives and the theme-switch guard. |
 | `src/main.js` | Mounts `App.svelte`. Nothing else. |
 | `tests/ant-society.test.mjs` | Plain-Node unit tests: determinism, deposits, evaporation, pickup, delivery, pickup/delivery balance, bounds, map editing. |
